@@ -34,7 +34,9 @@ async function signedGet(pathname: string): Promise<Buffer> {
     headers: { 'X-Lookout-Ts': ts, 'X-Lookout-Person': cfg.device, 'X-Lookout-Sig': sig },
     signal: AbortSignal.timeout(30_000),
   });
-  if (res.status === 401 || res.status === 403) throw new Error('PureAI did not hand over the helper: check this account has PureAI Plus.');
+  if (res.status === 401) throw new Error('This playground is no longer connected: disconnect and type a new code from the PureAI app.');
+  if (res.status === 403) throw new Error('The Playground Agent needs PureAI Plus on this account.');
+  if (res.status === 423) throw new Error('This playground is paused: resume it in the PureAI app, then try again.');
   if (!res.ok) throw new Error('PureAI said ' + res.status + ' for ' + pathname + '.');
   return Buffer.from(await res.arrayBuffer());
 }
