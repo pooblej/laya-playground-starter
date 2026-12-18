@@ -1,0 +1,6 @@
+{
+  "name": "Laya Playground Starter",
+  "description": "Pair this AI playground with your PC through PureAI (needs the Playground Agent on your PureAI account).",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}
