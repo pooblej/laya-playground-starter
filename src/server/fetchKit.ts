@@ -9,7 +9,7 @@
 import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
-import { PUREAI_FILE, pureaiConfig } from './pureaiConfig.ts';
+import { PUREAI_FILE, isAllowedPureaiUrl, pureaiConfig } from './pureaiConfig.ts';
 
 const DIR = path.dirname(PUREAI_FILE);
 const FILES = ['laya.mjs', 'LAYA.md'] as const;
@@ -30,7 +30,7 @@ async function signedGet(pathname: string): Promise<Buffer> {
   const hash = crypto.createHash('sha256').update('').digest('hex');
   const sig = crypto.createHmac('sha256', cfg.key).update(['GET', pathname, ts, cfg.device, hash].join('\n')).digest('hex');
   const base = (cfg.server || 'https://www.pureai.cloud').replace(/\/+$/, '');
-  if (!/^https:\/\//i.test(base) && !/^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/i.test(base)) {
+  if (!isAllowedPureaiUrl(base)) {
     throw new Error('PureAI server URL must use HTTPS (or localhost for local development).');
   }
   const res = await fetch(base + pathname, {

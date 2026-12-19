@@ -20,7 +20,7 @@ export function isAllowedPureaiUrl(rawUrl: string): boolean {
     if (parsed.username || parsed.password) return false;
     if (parsed.protocol === 'https:') return Boolean(parsed.hostname);
     if (parsed.protocol === 'http:') {
-      return parsed.hostname === '127.0.0.1' || parsed.hostname === 'localhost' || parsed.hostname === '::1';
+      return ['127.0.0.1', 'localhost', '[::1]'].includes(parsed.hostname.toLowerCase()); // URL keeps IPv6 hosts in brackets
     }
     return false;
   } catch {
