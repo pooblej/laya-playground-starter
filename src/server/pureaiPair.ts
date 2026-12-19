@@ -17,7 +17,7 @@
 import fs from 'fs';
 import path from 'path';
 import type { Request } from 'express';
-import { PUREAI_FILE, pureaiConfig } from './pureaiConfig.ts';
+import { PUREAI_FILE, isAllowedPureaiUrl, pureaiConfig } from './pureaiConfig.ts';
 
 const PUREAI_URL = (process.env.LAYA_PUREAI_URL || 'https://www.pureai.cloud').replace(/\/+$/, '');
 const DEVICE_FILE = path.join(process.cwd(), '.laya-device');
@@ -53,8 +53,20 @@ function readDeviceId(): string {
 }
 
 function save(server: string, device: string, key: string) {
-  fs.mkdirSync(path.dirname(PUREAI_FILE), { recursive: true });
-  fs.writeFileSync(PUREAI_FILE, JSON.stringify({ server, device, key }, null, 2), { mode: 0o600 });
+  const safeServer = typeof server === 'string' && isAllowedPureaiUrl(server) ? server.replace(/\/+$/, '') : '';
+  if (!safeServer) {
+    throw new Error('PureAI server URL must use HTTPS.');
+  }
+  const dir = path.dirname(PUREAI_FILE);
+  fs.mkdirSync(dir, { recursive: true });
+  const tmpFile = path.join(dir, `.pureai.json.${process.pid}.tmp`);
+  fs.writeFileSync(tmpFile, JSON.stringify({ server: safeServer, device, key }, null, 2), { mode: 0o600 });
+  try {
+    fs.chmodSync(tmpFile, 0o600);
+  } catch {
+    // Windows filesystems ignore POSIX chmod
+  }
+  fs.renameSync(tmpFile, PUREAI_FILE);
   try {
     fs.writeFileSync(DEVICE_FILE, device + '\n'); // the id only: lets a reset workspace ask to reconnect
   } catch {
@@ -63,6 +75,9 @@ function save(server: string, device: string, key: string) {
 }
 
 async function post(pathname: string, body: unknown) {
+  if (!isAllowedPureaiUrl(PUREAI_URL)) {
+    throw new Error('LAYA_PUREAI_URL must use HTTPS (or localhost for local development).');
+  }
   let res: Response;
   try {
     res = await fetch(PUREAI_URL + pathname, {

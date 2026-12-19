@@ -13,10 +13,27 @@ export const PUREAI_FILE = path.join(os.homedir(), '.laya', 'pureai.json');
 
 export type PureaiConfig = { server: string; device: string; key: string };
 
+/** Allow HTTPS anywhere, or HTTP only on loopback for local development/testing. */
+export function isAllowedPureaiUrl(rawUrl: string): boolean {
+  try {
+    const parsed = new URL(rawUrl.trim());
+    if (parsed.username || parsed.password) return false;
+    if (parsed.protocol === 'https:') return Boolean(parsed.hostname);
+    if (parsed.protocol === 'http:') {
+      return parsed.hostname === '127.0.0.1' || parsed.hostname === 'localhost' || parsed.hostname === '::1';
+    }
+    return false;
+  } catch {
+    return false;
+  }
+}
+
 export function pureaiConfig(): PureaiConfig | null {
   try {
     const c = JSON.parse(fs.readFileSync(PUREAI_FILE, 'utf8'));
-    return c && typeof c.device === 'string' && typeof c.key === 'string' ? c : null;
+    if (!c || typeof c.device !== 'string' || typeof c.key !== 'string') return null;
+    if (c.server && (typeof c.server !== 'string' || !isAllowedPureaiUrl(c.server))) return null;
+    return c;
   } catch {
     return null;
   }

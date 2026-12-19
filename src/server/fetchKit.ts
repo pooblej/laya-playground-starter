@@ -30,6 +30,9 @@ async function signedGet(pathname: string): Promise<Buffer> {
   const hash = crypto.createHash('sha256').update('').digest('hex');
   const sig = crypto.createHmac('sha256', cfg.key).update(['GET', pathname, ts, cfg.device, hash].join('\n')).digest('hex');
   const base = (cfg.server || 'https://www.pureai.cloud').replace(/\/+$/, '');
+  if (!/^https:\/\//i.test(base) && !/^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/i.test(base)) {
+    throw new Error('PureAI server URL must use HTTPS (or localhost for local development).');
+  }
   const res = await fetch(base + pathname, {
     headers: { 'X-Lookout-Ts': ts, 'X-Lookout-Person': cfg.device, 'X-Lookout-Sig': sig },
     signal: AbortSignal.timeout(30_000),
